@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DocScan AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,300;0,500;0,700;1,300&family=Epilogue:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#08080f;--surface:#111118;--surface2:#1a1a24;--surface3:#222230;
+  --border:rgba(255,255,255,0.06);--border2:rgba(255,255,255,0.11);--border3:rgba(255,255,255,0.18);
+  --gold:#e8c97e;--gold2:#f5dfa0;--gold-dim:rgba(232,201,126,0.15);
+  --teal:#4ecdc4;--teal-dim:rgba(78,205,196,0.12);
+  --text:#ede8ff;--text2:#8b87a8;--text3:#4a4768;
+  --success:#52e0a0;--danger:#f07070;--warn:#f0b870;
+  --radius:14px;--radius-sm:9px;
+}
+[data-theme="light"]{
+  --bg:#f4f2ee;--surface:#ffffff;--surface2:#f0ede8;--surface3:#e8e4dc;
+  --border:rgba(0,0,0,0.07);--border2:rgba(0,0,0,0.11);--border3:rgba(0,0,0,0.18);
+  --gold:#b8860b;--gold2:#8b6508;--gold-dim:rgba(184,134,11,0.1);
+  --teal:#2a9d8f;--teal-dim:rgba(42,157,143,0.1);
+  --text:#1a1830;--text2:#5a566e;--text3:#9a96b0;
+  --success:#1a8f5a;--danger:#c0392b;--warn:#c07a10;
+}
+
+body{font-family:'Epilogue',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;transition:background 0.3s,color 0.3s}
+
+/* scrollbar */
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border3);border-radius:2px}
+
+.wrap{max-width:1160px;margin:0 auto;padding:0 28px}
+
+/* NAV */
+nav{position:sticky;top:0;z-index:200;border-bottom:1px solid var(--border);backdrop-filter:blur(24px);background:rgba(8,8,15,0.85)}
+[data-theme="light"] nav{background:rgba(244,242,238,0.9)}
+.nav-inner{height:60px;display:flex;align-items:center;justify-content:space-between}
+.logo{font-family:'Fraunces',serif;font-weight:700;font-size:20px;letter-spacing:-0.02em;display:flex;align-items:center;gap:10px}
+.logo-mark{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--gold),var(--teal));display:flex;align-items:center;justify-content:center;font-size:14px}
+.logo em{font-style:italic;color:var(--gold)}
+.nav-right{display:flex;align-items:center;gap:12px}
+.theme-btn{width:36px;height:36px;border-radius:8px;border:1px solid var(--border2);background:var(--surface2);color:var(--text2);cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;transition:all 0.2s}
+.theme-btn:hover{border-color:var(--border3);color:var(--text)}
+.nav-pill{font-size:11px;font-weight:500;background:var(--gold-dim);color:var(--gold);border:1px solid rgba(232,201,126,0.25);padding:4px 12px;border-radius:20px;letter-spacing:0.04em}
+
+/* DASHBOARD CARDS */
+.dash{padding:40px 0 32px}
+.dash-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:32px}
+@media(max-width:700px){.dash-grid{grid-template-columns:repeat(2,1fr)}}
+.dash-card{background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius);padding:20px;transition:border-color 0.2s}
+.dash-card:hover{border-color:var(--border3)}
+.dash-label{font-size:11px;text-transform:uppercase;letter-spacing:0.1em;color:var(--text3);margin-bottom:10px}
+.dash-val{font-family:'Fraunces',serif;font-size:28px;font-weight:500;line-height:1}
+.dash-val.gold{color:var(--gold)}
+.dash-val.teal{color:var(--teal)}
+.dash-sub{font-size:11px;color:var(--text3);margin-top:6px}
+
+/* CHARTS ROW */
+.charts-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:32px}
+@media(max-width:700px){.charts-row{grid-template-columns:1fr}}
+.chart-card{background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius);padding:22px}
+.chart-title{font-size:13px;font-weight:500;color:var(--text2);margin-bottom:18px}
+.chart-wrap{position:relative;height:180px}
+
+/* UPLOAD */
+.upload-wrap{margin-bottom:32px}
+.drop-zone{background:var(--surface);border:1.5px dashed var(--border3);border-radius:var(--radius);padding:40px 28px;text-align:center;cursor:pointer;transition:all 0.25s;position:relative}
+.drop-zone:hover,.drop-zone.over{border-color:var(--gold);background:var(--gold-dim)}
+.drop-icon{font-size:32px;margin-bottom:12px;opacity:0.7}
+.drop-title{font-family:'Fraunces',serif;font-size:20px;font-weight:500;margin-bottom:6px}
+.drop-sub{font-size:13px;color:var(--text3)}
+#fileInput{display:none}
+.browse-btn{display:inline-flex;align-items:center;gap:8px;margin-top:18px;background:var(--gold);color:#08080f;font-size:13px;font-weight:600;padding:10px 24px;border-radius:9px;border:none;cursor:pointer;transition:all 0.2s}
+.browse-btn:hover{opacity:0.9;transform:translateY(-1px)}
+.fmt-pills{display:flex;justify-content:center;gap:8px;margin-top:14px;flex-wrap:wrap}
+.fmt{font-size:11px;background:var(--surface2);border:1px solid var(--border2);color:var(--text3);padding:3px 9px;border-radius:5px}
+
+/* FILE QUEUE */
+.file-queue{display:none;margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.queue-item{background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:12px 16px;display:flex;align-items:center;gap:12px}
+.q-icon{width:36px;height:36px;border-radius:7px;background:var(--gold-dim);border:1px solid rgba(232,201,126,0.2);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.q-info{flex:1;min-width:0}
+.q-name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.q-size{font-size:11px;color:var(--text3);margin-top:2px}
+.q-status{font-size:11px;padding:3px 10px;border-radius:20px;white-space:nowrap}
+.q-status.pending{background:var(--surface3);color:var(--text3)}
+.q-status.processing{background:rgba(78,205,196,0.12);color:var(--teal)}
+.q-status.done{background:rgba(82,224,160,0.1);color:var(--success)}
+.q-status.error{background:rgba(240,112,112,0.1);color:var(--danger)}
+.q-remove{width:28px;height:28px;border-radius:6px;border:1px solid var(--border2);background:transparent;color:var(--text3);cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:all 0.2s}
+.q-remove:hover{background:rgba(240,112,112,0.1);color:var(--danger);border-color:rgba(240,112,112,0.3)}
+
+.process-all-btn{width:100%;margin-top:12px;padding:13px;background:linear-gradient(135deg,var(--gold),#c8a956);color:#08080f;font-size:14px;font-weight:600;border:none;border-radius:var(--radius-sm);cursor:pointer;transition:all 0.2s;display:none}
+.process-all-btn:hover{opacity:0.9;transform:translateY(-1px)}
+.process-all-btn.show{display:block}
+.process-all-btn:disabled{opacity:0.5;cursor:not-allowed;transform:none}
+
+/* RESULT */
+.result-card{display:none;background:var(--surface);border:1px solid rgba(82,224,160,0.25);border-radius:var(--radius);overflow:hidden;margin-bottom:14px;animation:fadeUp 0.35s ease}
+.result-card.show{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.result-head{padding:16px 22px;background:rgba(82,224,160,0.06);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.result-head-left{font-size:14px;font-weight:500;display:flex;align-items:center;gap:8px;color:var(--success)}
+.ok-pill{font-size:11px;background:rgba(82,224,160,0.12);color:var(--success);border:1px solid rgba(82,224,160,0.25);padding:3px 10px;border-radius:20px}
+.result-body{padding:22px}
+.result-fields{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+@media(max-width:600px){.result-fields{grid-template-columns:1fr 1fr}}
+.rf{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px 16px}
+.rf-label{font-size:10px;text-transform:uppercase;letter-spacing:0.1em;color:var(--text3);margin-bottom:5px}
+.rf-val{font-size:16px;font-weight:500}
+.rf-val.big{font-family:'Fraunces',serif;font-size:22px;color:var(--teal)}
+.result-meta{border-top:1px solid var(--border);padding-top:14px;display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--text3)}
+.result-meta a{color:var(--gold);text-decoration:none;font-size:12px}
+.result-meta a:hover{text-decoration:underline}
+
+/* LINE ITEMS */
+.line-items{margin-top:14px}
+.li-title{font-size:12px;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px}
+.li-table{width:100%;border-collapse:collapse;font-size:13px}
+.li-table th{text-align:left;padding:6px 10px;background:var(--surface3);color:var(--text3);font-size:11px;font-weight:500}
+.li-table td{padding:7px 10px;border-top:1px solid var(--border);color:var(--text2)}
+.li-table td:last-child{text-align:right;color:var(--text);font-weight:500}
+
+/* ERROR */
+.err{display:none;background:rgba(240,112,112,0.08);border:1px solid rgba(240,112,112,0.2);border-radius:var(--radius-sm);padding:14px 18px;color:var(--danger);font-size:13px;margin-bottom:14px;align-items:center;gap:10px}
+.err.show{display:flex}
+
+/* HISTORY */
+.history-wrap{margin-bottom:60px}
+.sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:12px;flex-wrap:wrap}
+.sec-title{font-family:'Fraunces',serif;font-size:22px;font-weight:500;display:flex;align-items:center;gap:10px}
+.cnt{font-family:'Epilogue',sans-serif;font-size:12px;background:var(--surface2);color:var(--text2);border:1px solid var(--border2);padding:2px 10px;border-radius:20px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap}
+.search-box{background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:8px 14px;font-size:13px;color:var(--text);width:220px;transition:border-color 0.2s;font-family:'Epilogue',sans-serif}
+.search-box:focus{outline:none;border-color:var(--border3)}
+.search-box::placeholder{color:var(--text3)}
+select.filter-sel{background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:8px 12px;font-size:13px;color:var(--text);cursor:pointer;font-family:'Epilogue',sans-serif}
+select.filter-sel:focus{outline:none}
+.icon-btn{height:36px;padding:0 14px;background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-sm);color:var(--text2);font-size:13px;cursor:pointer;display:flex;align-items:center;gap:6px;transition:all 0.2s;white-space:nowrap;font-family:'Epilogue',sans-serif}
+.icon-btn:hover{background:var(--surface3);color:var(--text);border-color:var(--border3)}
+
+.tbl-wrap{background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius);overflow:hidden}
+table.main{width:100%;border-collapse:collapse}
+table.main thead{background:var(--surface2)}
+table.main th{text-align:left;padding:13px 18px;font-size:10px;text-transform:uppercase;letter-spacing:0.1em;color:var(--text3);font-weight:500;white-space:nowrap}
+table.main td{padding:14px 18px;font-size:13px;border-top:1px solid var(--border)}
+table.main tr:hover td{background:rgba(255,255,255,0.02)}
+[data-theme="light"] table.main tr:hover td{background:rgba(0,0,0,0.02)}
+.td-file{font-weight:500;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.td-vendor{color:var(--text2)}
+.td-amt{font-family:'Fraunces',serif;font-size:15px;color:var(--teal)}
+.td-date{color:var(--text2);font-size:12px}
+.del-btn{width:28px;height:28px;border-radius:6px;background:transparent;border:1px solid var(--border);color:var(--text3);cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;transition:all 0.2s}
+.del-btn:hover{background:rgba(240,112,112,0.1);color:var(--danger);border-color:rgba(240,112,112,0.3)}
+.view-lnk{font-size:12px;color:var(--gold);text-decoration:none;padding:4px 10px;border-radius:6px;border:1px solid rgba(232,201,126,0.2);background:var(--gold-dim);transition:all 0.2s}
+.view-lnk:hover{opacity:0.8}
+.empty{text-align:center;padding:56px 20px;color:var(--text3);font-size:13px}
+.empty-ico{font-size:36px;margin-bottom:10px;opacity:0.35}
+
+footer{border-top:1px solid var(--border);padding:20px 0;text-align:center;font-size:12px;color:var(--text3)}
+footer b{color:var(--gold);font-weight:500}
+
+/* TOAST */
+.toast{position:fixed;bottom:22px;right:22px;background:var(--surface2);border:1px solid var(--border3);border-radius:var(--radius-sm);padding:12px 18px;font-size:13px;color:var(--text);box-shadow:0 8px 40px rgba(0,0,0,0.5);transform:translateY(80px);opacity:0;transition:all 0.3s;z-index:1000;display:flex;align-items:center;gap:10px;max-width:320px}
+.toast.show{transform:translateY(0);opacity:1}
+
+/* SPINNER */
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--border3);border-top-color:var(--gold);border-radius:50%;animation:rot 0.7s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <div class="nav-inner">
+      <div class="logo"><div class="logo-mark">📄</div>Doc<em>Scan</em> AI</div>
+      <div class="nav-right">
+        <span class="nav-pill">GPT-4o Vision</span>
+        <button class="theme-btn" onclick="toggleTheme()" title="Toggle theme">☀️</button>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<div class="wrap">
+
+  <!-- DASHBOARD -->
+  <div class="dash">
+    <div class="dash-grid">
+      <div class="dash-card">
+        <div class="dash-label">Total Documents</div>
+        <div class="dash-val teal" id="statCount">0</div>
+        <div class="dash-sub">processed</div>
+      </div>
+      <div class="dash-card">
+        <div class="dash-label">Total Spent</div>
+        <div class="dash-val gold" id="statTotal">$0</div>
+        <div class="dash-sub">across all invoices</div>
+      </div>
+      <div class="dash-card">
+        <div class="dash-label">Top Vendor</div>
+        <div class="dash-val" id="statVendor" style="font-size:18px">—</div>
+        <div class="dash-sub" id="statVendorAmt"></div>
+      </div>
+      <div class="dash-card">
+        <div class="dash-label">Latest Upload</div>
+        <div class="dash-val" id="statLatest" style="font-size:16px">—</div>
+        <div class="dash-sub" id="statLatestDate"></div>
+      </div>
+    </div>
+
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-title">Spending by Vendor</div>
+        <div class="chart-wrap"><canvas id="vendorChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Monthly Activity</div>
+        <div class="chart-wrap"><canvas id="monthChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- UPLOAD -->
+  <div class="upload-wrap">
+    <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+      <div class="drop-icon">📂</div>
+      <div class="drop-title">Drop documents here</div>
+      <div class="drop-sub">invoices · receipts · contracts</div>
+      <label class="browse-btn" onclick="e=>e.stopPropagation()">
+        ↑ Browse Files
+      </label>
+      <input type="file" id="fileInput" accept="image/*,.pdf" multiple/>
+      <div class="fmt-pills">
+        <span class="fmt">JPG</span><span class="fmt">PNG</span>
+        <span class="fmt">PDF</span><span class="fmt">WEBP</span>
+        <span class="fmt">Multiple files</span>
+      </div>
+    </div>
+
+    <div class="file-queue" id="fileQueue"></div>
+    <button class="process-all-btn" id="processAllBtn" onclick="processAll()">⚡ Process All Files</button>
+
+    <div class="err" id="errBox"><span>⚠</span><span id="errMsg"></span></div>
+    <div id="resultsArea"></div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="history-wrap">
+    <div class="sec-head">
+      <div class="sec-title">History <span class="cnt" id="histCnt">0</span></div>
+      <div class="toolbar">
+        <input class="search-box" id="searchBox" placeholder="Search vendor or file…" oninput="filterTable()"/>
+        <select class="filter-sel" id="sortSel" onchange="filterTable()">
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+          <option value="highest">Highest amount</option>
+          <option value="lowest">Lowest amount</option>
+        </select>
+        <button class="icon-btn" onclick="exportCSV()">↓ CSV</button>
+        <button class="icon-btn" onclick="exportExcel()">↓ Excel</button>
+        <button class="icon-btn" onclick="loadHistory()">↻</button>
+      </div>
+    </div>
+
+    <div class="tbl-wrap">
+      <table class="main">
+        <thead>
+          <tr>
+            <th>#</th><th>File</th><th>Vendor</th>
+            <th>Amount</th><th>Date</th><th>Uploaded</th><th></th><th></th>
+          </tr>
+        </thead>
+        <tbody id="histBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<footer><div class="wrap">Built by <b>Sally</b> · ASP.NET Core + Azure Blob + GPT-4o Vision</div></footer>
+<div class="toast" id="toast"><span id="toastIco"></span><span id="toastTxt"></span></div>
+
+<script>
+const API = 'https://localhost:7100/api/documents';
+let allDocs = [];
+let fileList = [];
+let vendorChart, monthChart;
+
+// THEME
+function toggleTheme(){
+  const t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', t);
+  document.querySelector('.theme-btn').textContent = t === 'dark' ? '☀️' : '🌙';
+  rebuildCharts();
+}
+
+// DRAG DROP
+const dz = document.getElementById('dropZone');
+dz.addEventListener('dragover', e=>{e.preventDefault();dz.classList.add('over')});
+dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');addFiles(e.dataTransfer.files)});
+document.getElementById('fileInput').addEventListener('change',e=>addFiles(e.target.files));
+
+function addFiles(files){
+  for(const f of files) fileList.push(f);
+  renderQueue();
+}
+
+function renderQueue(){
+  const q = document.getElementById('fileQueue');
+  const btn = document.getElementById('processAllBtn');
+  if(!fileList.length){q.style.display='none';btn.classList.remove('show');return}
+  q.style.display='flex';btn.classList.add('show');
+  q.innerHTML = fileList.map((f,i)=>`
+    <div class="queue-item" id="qi-${i}">
+      <div class="q-icon">${f.type.includes('pdf')?'📑':'🖼️'}</div>
+      <div class="q-info">
+        <div class="q-name">${f.name}</div>
+        <div class="q-size">${fmtSize(f.size)}</div>
+      </div>
+      <span class="q-status pending" id="qs-${i}">Pending</span>
+      <button class="q-remove" onclick="removeFile(${i})">✕</button>
+    </div>`).join('');
+}
+
+function removeFile(i){
+  fileList.splice(i,1);
+  renderQueue();
+}
+
+function fmtSize(b){
+  if(b<1024)return b+' B';
+  if(b<1048576)return(b/1024).toFixed(1)+' KB';
+  return(b/1048576).toFixed(1)+' MB';
+}
+
+async function processAll(){
+  const btn = document.getElementById('processAllBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span> Processing…';
+  document.getElementById('errBox').classList.remove('show');
+  document.getElementById('resultsArea').innerHTML = '';
+
+  for(let i=0;i<fileList.length;i++){
+    setQStatus(i,'processing','⚙ Processing…');
+    try{
+      const fd = new FormData();
+      fd.append('file', fileList[i]);
+      const res = await fetch(`${API}/upload`,{method:'POST',body:fd});
+      if(!res.ok) throw new Error(await res.text());
+      const data = await res.json();
+      setQStatus(i,'done','✓ Done');
+      appendResult(data);
+    }catch(e){
+      setQStatus(i,'error','✕ Failed');
+      showErr(fileList[i].name + ': ' + (e.message||'Upload failed'));
+    }
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '⚡ Process All Files';
+  fileList = [];
+  setTimeout(()=>{renderQueue();},1000);
+  loadHistory();
+  toast('✓','All files processed');
+}
+
+function setQStatus(i,cls,txt){
+  const el = document.getElementById('qs-'+i);
+  if(el){el.className='q-status '+cls;el.textContent=txt}
+}
+
+function appendResult(d){
+  const area = document.getElementById('resultsArea');
+  const div = document.createElement('div');
+  div.className='result-card show';
+
+  let lineItemsHTML = '';
+  if(d.lineItems && d.lineItems.length){
+    lineItemsHTML = `<div class="line-items">
+      <div class="li-title">Line Items</div>
+      <table class="li-table">
+        <thead><tr><th>Description</th><th>Qty</th><th>Price</th><th>Total</th></tr></thead>
+        <tbody>${d.lineItems.map(li=>`
+          <tr><td>${li.description||'—'}</td><td>${li.quantity||'—'}</td>
+          <td>$${li.price||'0'}</td><td>$${li.total||'0'}</td></tr>`).join('')}
+        </tbody>
+      </table></div>`;
+  }
+
+  div.innerHTML = `
+    <div class="result-head">
+      <div class="result-head-left">✓ ${d.fileName}</div>
+      <span class="ok-pill">Extracted</span>
+    </div>
+    <div class="result-body">
+      <div class="result-fields">
+        <div class="rf"><div class="rf-label">Vendor</div><div class="rf-val">${d.vendorName||'—'}</div></div>
+        <div class="rf"><div class="rf-label">Date</div><div class="rf-val">${d.date||'—'}</div></div>
+        <div class="rf"><div class="rf-label">Total</div><div class="rf-val big">$${parseFloat(d.totalAmount||0).toLocaleString()}</div></div>
+      </div>
+      ${lineItemsHTML}
+      <div class="result-meta">
+        <span>🕐 ${new Date(d.uploadedAt).toLocaleString()}</span>
+        <a href="${d.blobUrl}" target="_blank">View in Azure ↗</a>
+      </div>
+    </div>`;
+  area.prepend(div);
+}
+
+function showErr(msg){
+  const e = document.getElementById('errBox');
+  document.getElementById('errMsg').textContent = msg;
+  e.classList.add('show');
+}
+
+// HISTORY
+async function loadHistory(){
+  try{
+    const res = await fetch(API);
+    allDocs = await res.json();
+    filterTable();
+    updateDashboard();
+  }catch{
+    document.getElementById('histBody').innerHTML=`<tr><td colspan="8"><div class="empty"><div class="empty-ico">⚠</div>Could not reach API</div></td></tr>`;
+  }
+}
+
+function filterTable(){
+  const q = document.getElementById('searchBox').value.toLowerCase();
+  const sort = document.getElementById('sortSel').value;
+  let docs = [...allDocs].filter(d=>
+    (d.vendorName||'').toLowerCase().includes(q) ||
+    (d.fileName||'').toLowerCase().includes(q) ||
+    (d.date||'').includes(q)
+  );
+  if(sort==='newest') docs.sort((a,b)=>new Date(b.uploadedAt)-new Date(a.uploadedAt));
+  if(sort==='oldest') docs.sort((a,b)=>new Date(a.uploadedAt)-new Date(b.uploadedAt));
+  if(sort==='highest') docs.sort((a,b)=>b.totalAmount-a.totalAmount);
+  if(sort==='lowest') docs.sort((a,b)=>a.totalAmount-b.totalAmount);
+  renderTable(docs);
+}
+
+function renderTable(docs){
+  document.getElementById('histCnt').textContent = docs.length;
+  const tb = document.getElementById('histBody');
+  if(!docs.length){
+    tb.innerHTML=`<tr><td colspan="8"><div class="empty"><div class="empty-ico">📋</div>No documents found</div></td></tr>`;
+    return;
+  }
+  tb.innerHTML = docs.map((d,i)=>`
+    <tr>
+      <td style="color:var(--text3);font-size:11px">${i+1}</td>
+      <td class="td-file">${d.fileName}</td>
+      <td class="td-vendor">${d.vendorName||'—'}</td>
+      <td class="td-amt">$${parseFloat(d.totalAmount||0).toLocaleString()}</td>
+      <td class="td-date">${d.date||'—'}</td>
+      <td class="td-date">${new Date(d.uploadedAt).toLocaleDateString()}</td>
+      <td><a class="view-lnk" href="${d.blobUrl}" target="_blank">View ↗</a></td>
+      <td><button class="del-btn" onclick="deleteDoc(${d.id})" title="Delete">✕</button></td>
+    </tr>`).join('');
+}
+
+async function deleteDoc(id){
+  if(!confirm('Delete this document?')) return;
+  try{
+    await fetch(`${API}/${id}`,{method:'DELETE'});
+    toast('🗑','Deleted');
+    loadHistory();
+  }catch{toast('⚠','Delete failed')}
+}
+
+// DASHBOARD
+function updateDashboard(){
+  const count = allDocs.length;
+  const total = allDocs.reduce((s,d)=>s+parseFloat(d.totalAmount||0),0);
+  document.getElementById('statCount').textContent = count;
+  document.getElementById('statTotal').textContent = '$'+total.toLocaleString(undefined,{minimumFractionDigits:0,maximumFractionDigits:0});
+
+  // top vendor
+  const vmap = {};
+  allDocs.forEach(d=>{if(d.vendorName){vmap[d.vendorName]=(vmap[d.vendorName]||0)+parseFloat(d.totalAmount||0)}});
+  const top = Object.entries(vmap).sort((a,b)=>b[1]-a[1])[0];
+  document.getElementById('statVendor').textContent = top ? top[0] : '—';
+  document.getElementById('statVendorAmt').textContent = top ? '$'+top[1].toLocaleString() : '';
+
+  // latest
+  if(allDocs.length){
+    const latest = [...allDocs].sort((a,b)=>new Date(b.uploadedAt)-new Date(a.uploadedAt))[0];
+    document.getElementById('statLatest').textContent = latest.fileName.split('.')[0].slice(0,18);
+    document.getElementById('statLatestDate').textContent = new Date(latest.uploadedAt).toLocaleDateString();
+  }
+
+  rebuildCharts();
+}
+
+function rebuildCharts(){
+  const isDark = document.documentElement.getAttribute('data-theme')==='dark';
+  const gridColor = isDark?'rgba(255,255,255,0.05)':'rgba(0,0,0,0.06)';
+  const labelColor = isDark?'#4a4768':'#9a96b0';
+  const gold = '#e8c97e'; const teal = '#4ecdc4';
+
+  // vendor chart
+  const vmap = {};
+  allDocs.forEach(d=>{if(d.vendorName) vmap[d.vendorName]=(vmap[d.vendorName]||0)+parseFloat(d.totalAmount||0)});
+  const vendorEntries = Object.entries(vmap).sort((a,b)=>b[1]-a[1]).slice(0,6);
+
+  if(vendorChart) vendorChart.destroy();
+  const vc = document.getElementById('vendorChart').getContext('2d');
+  vendorChart = new Chart(vc,{
+    type:'bar',
+    data:{
+      labels: vendorEntries.map(e=>e[0]),
+      datasets:[{data:vendorEntries.map(e=>e[1]),backgroundColor:gold+'99',borderColor:gold,borderWidth:1.5,borderRadius:5}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:gridColor},ticks:{color:labelColor,font:{size:11,family:'Epilogue'}}},
+              y:{grid:{color:gridColor},ticks:{color:labelColor,font:{size:11,family:'Epilogue'},callback:v=>'$'+v.toLocaleString()}}}}
+  });
+
+  // monthly chart
+  const mmap = {};
+  allDocs.forEach(d=>{
+    const mo = d.uploadedAt ? new Date(d.uploadedAt).toLocaleString('default',{month:'short',year:'2-digit'}) : 'Unknown';
+    mmap[mo]=(mmap[mo]||0)+1;
+  });
+  const months = Object.entries(mmap).slice(-6);
+
+  if(monthChart) monthChart.destroy();
+  const mc = document.getElementById('monthChart').getContext('2d');
+  monthChart = new Chart(mc,{
+    type:'line',
+    data:{
+      labels:months.map(e=>e[0]),
+      datasets:[{data:months.map(e=>e[1]),borderColor:teal,backgroundColor:teal+'22',fill:true,tension:0.4,pointBackgroundColor:teal,pointRadius:4}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:gridColor},ticks:{color:labelColor,font:{size:11,family:'Epilogue'}}},
+              y:{grid:{color:gridColor},ticks:{color:labelColor,font:{size:11,family:'Epilogue'},stepSize:1}}}}
+  });
+}
+
+// EXPORT
+function exportCSV(){
+  if(!allDocs.length) return toast('⚠','No data to export');
+  const rows = [['ID','File','Vendor','Amount','Date','Uploaded'],...allDocs.map(d=>[d.id,d.fileName,d.vendorName,d.totalAmount,d.date,d.uploadedAt])];
+  const csv = rows.map(r=>r.map(v=>`"${v||''}"`).join(',')).join('\n');
+  dl('documents.csv','text/csv',csv);
+  toast('✓','CSV downloaded');
+}
+
+function exportExcel(){
+  if(!allDocs.length) return toast('⚠','No data to export');
+  // Simple TSV that Excel opens
+  const rows = [['ID','File','Vendor','Amount','Date','Uploaded'],...allDocs.map(d=>[d.id,d.fileName,d.vendorName,d.totalAmount,d.date,d.uploadedAt])];
+  const tsv = rows.map(r=>r.join('\t')).join('\n');
+  dl('documents.xls','application/vnd.ms-excel',tsv);
+  toast('✓','Excel file downloaded');
+}
+
+function dl(name,type,content){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content],{type}));
+  a.download = name; a.click();
+}
+
+// TOAST
+let toastTimer;
+function toast(ico,msg){
+  clearTimeout(toastTimer);
+  document.getElementById('toastIco').textContent=ico;
+  document.getElementById('toastTxt').textContent=msg;
+  document.getElementById('toast').classList.add('show');
+  toastTimer=setTimeout(()=>document.getElementById('toast').classList.remove('show'),3000);
+}
+
+loadHistory();
+</script>
+</body>
+</html>
